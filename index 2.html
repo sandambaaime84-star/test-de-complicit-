@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Complices</title>
+<meta name="claude:search" content="Jeu en ligne à deux pour apprendre à se connaître : l'un répond à une question tirée au hasard, l'autre devine sa réponse, puis les deux se dévoilent en même temps. Trois niveaux de questions, jokers avec gages, questions perso et score de complicité final. Style carte de jeu de soirée sur fond bordeaux.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE tendre, joueur, un peu coquin
+   IDEA un jeu de cartes de soirée à deux, posé sur une nappe bordeaux
+   PICTURE la carte-question, grande, au centre ; les réponses se retournent
+   COLOUR bordeaux nuit, carte crème, accent corail, or pour les points
+   TYPE Yeseva One pour les titres, DM Sans pour le reste */
+:root{--bg:#2a0a14;--bg2:#3d1020;--card:#fff4ef;--ink:#2a0a14;--soft:#f6c9c9;--acc:#ff5a5f;--gold:#ffc861;--l1:#9fd8e8;--l2:#ffb347;--l3:#ff4d5e;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg) 70%);color:#fde9e4;font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.qt{font-family:"Yeseva One",Georgia,serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
+button,input{font:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.logo{font-family:"Yeseva One",serif;font-size:26px;color:var(--soft)}
+.logo b{color:var(--acc);font-weight:400}
+.pill{font-size:13px;padding:5px 11px;border-radius:99px;background:#ffffff14;color:var(--soft)}
+.pill.on{background:#46d39a26;color:#8ff0c4}
+</style>
+<header class="top">
+  <div class="logo">Compli<b>ces</b></div>
+  <span class="pill" id="net">Hors ligne</span>
+</header>
+
+<style>
+.card{background:var(--card);color:var(--ink);border-radius:24px;padding:24px 20px;box-shadow:0 18px 40px #0007,0 2px 0 #fff inset}
+.lead{font-size:17px;color:#6b3a44;margin:10px 0 20px}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px;color:#6b3a44}
+input[type=text]{width:100%;font-size:16px;padding:13px 14px;border-radius:14px;border:2px solid #e9cfc8;background:#fff;color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{display:block;width:100%;min-height:50px;border:0;border-radius:16px;padding:12px 16px;font-weight:700;font-size:16px;cursor:pointer;background:var(--acc);color:#fff;margin-top:12px;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+.btn.dark{background:var(--bg2);color:var(--soft)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.or{text-align:center;color:#a0727b;font-size:14px;margin:18px 0 4px}
+.code{font-family:"Yeseva One",serif;font-size:48px;letter-spacing:.12em;text-align:center;color:var(--acc);margin:8px 0}
+.err{color:#c0262d;font-size:14px;min-height:20px;margin-top:8px}
+</style>
+<section id="home" class="card">
+  <h1 style="font-size:38px">Le jeu pour apprendre à se connaître</h1>
+  <p class="lead">L'un répond, l'autre devine. Les deux réponses se dévoilent en même temps.</p>
+  <label for="nm">Ton prénom</label>
+  <input type="text" id="nm" maxlength="20" autocomplete="given-name" placeholder="Ex. Landry">
+  <button class="btn" id="bCreate">Créer une partie</button>
+  <p class="or">ou rejoindre avec un code</p>
+  <div class="row">
+    <input type="text" id="cd" maxlength="4" placeholder="CODE" style="text-transform:uppercase;letter-spacing:.2em;text-align:center">
+    <button class="btn ghost" id="bJoin" style="margin-top:0">Rejoindre</button>
+  </div>
+  <div class="err" id="err"></div>
+</section>
+
+<section id="lobby" class="card hide" style="text-align:center">
+  <h2 style="font-size:28px">Partie créée</h2>
+  <p class="lead">Envoie ce code à ta moitié pour qu'elle te rejoigne :</p>
+  <div class="code" id="lcode">····</div>
+  <button class="btn ghost" id="bCopy">Copier le code</button>
+  <p class="lead" id="lwait" style="margin-top:22px">En attente de l'autre joueur…</p>
+</section>
+
+<style>
+.hud{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.lv{display:flex;gap:6px;flex:1 1 100%}
+.lv span{flex:1;text-align:center;font-size:13px;font-weight:700;padding:7px 4px;border-radius:12px;background:#ffffff10;color:#ffffff70}
+.lv span.on{color:var(--ink)}
+.lv .a1.on{background:var(--l1)}.lv .a2.on{background:var(--l2)}.lv .a3.on{background:var(--l3);color:#fff}
+.stat{flex:1;background:#ffffff10;border-radius:14px;padding:8px 12px;font-size:13px;color:var(--soft)}
+.stat b{display:block;font-size:20px;color:#fff}
+.who{font-size:14px;font-weight:700;color:var(--acc);margin-bottom:8px}
+.qt{font-size:clamp(26px,7vw,34px);margin-bottom:6px}
+.hint{color:#6b3a44;font-size:15px;margin:0 0 16px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{min-height:52px;border-radius:14px;border:2px solid #ecd3cc;background:#fff;color:var(--ink);font-weight:500;padding:10px;cursor:pointer;text-align:center;transition:transform .12s,border-color .12s}
+.opt:active{transform:scale(.96)}
+.opt.other{border-style:dashed;color:#8a5560}
+.joker{background:transparent;border:0;color:#8a5560;text-decoration:underline;margin-top:14px;min-height:44px;cursor:pointer;width:100%}
+.wait{text-align:center;padding:26px 0 8px;color:#6b3a44}
+.dots::after{content:"";animation:d 1.4s infinite steps(4)}@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.reveal{display:grid;gap:10px;margin-top:4px}
+.rv{border-radius:16px;padding:14px 16px;background:#fff;border:2px solid #ecd3cc;animation:flip .5s both}
+.rv:nth-child(2){animation-delay:.18s}
+@keyframes flip{from{transform:rotateX(80deg);opacity:0}to{transform:none;opacity:1}}
+.rv small{display:block;font-size:13px;color:#8a5560}
+.rv strong{font-size:19px;overflow-wrap:anywhere}
+.verdict{text-align:center;font-family:"Yeseva One",serif;font-size:26px;margin:14px 0 2px}
+.verdict.ok{color:#1f9d63}.verdict.ko{color:var(--acc)}
+.gage{background:#fff3d6;border:2px dashed var(--gold);border-radius:16px;padding:14px;margin-top:12px;color:#5a3a00}
+.tools{margin-top:16px}
+.vote{font-size:13px;color:var(--soft);text-align:center;margin-top:6px}
+</style>
+<section id="game" class="hide">
+  <div class="hud">
+    <div class="lv"><span class="a1">Découverte</span><span class="a2">Complice</span><span class="a3">Osé</span></div>
+    <div class="stat">Question<b id="sN">1</b></div>
+    <div class="stat">Complicité<b id="sP">–</b></div>
+    <div class="stat">Jokers<b id="sJ">3</b></div>
+  </div>
+  <div class="card" id="qcard">
+    <div class="who" id="qwho"></div>
+    <div class="qt" id="qt"></div>
+    <p class="hint" id="qhint"></p>
+    <div id="qbody"></div>
+  </div>
+  <div class="tools" id="tools">
+    <button class="btn" id="bNext">Question suivante</button>
+    <button class="btn dark" id="bUp"></button>
+    <div class="vote" id="vote"></div>
+    <div class="row">
+      <button class="btn dark" id="bOwn">Poser ma question</button>
+      <button class="btn dark" id="bEnd">Terminer</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet .card{width:100%;max-width:560px;border-radius:24px 24px 0 0;max-height:92vh;overflow:auto}
+</style>
+<div class="sheet hide" id="own">
+  <div class="card">
+    <h2 style="font-size:26px">Ta question perso</h2>
+    <p class="hint">L'autre y répondra au prochain tour, et c'est toi qui devineras.</p>
+    <label for="oq">Question</label>
+    <input type="text" id="oq" maxlength="120" placeholder="Ex. Ton meilleur souvenir avec moi ?">
+    <label>Réponses possibles (2 à 4)</label>
+    <div style="display:grid;gap:8px">
+      <input type="text" class="oo" maxlength="40"><input type="text" class="oo" maxlength="40">
+      <input type="text" class="oo" maxlength="40"><input type="text" class="oo" maxlength="40">
+    </div>
+    <p class="hint" style="margin-top:8px">« Autre » est ajouté automatiquement.</p>
+    <div class="err" id="oerr"></div>
+    <div class="row"><button class="btn ghost" id="oCancel">Annuler</button><button class="btn" id="oSend">Envoyer</button></div>
+  </div>
+</div>
+
+<style>
+.big{font-family:"Yeseva One",serif;font-size:clamp(64px,22vw,110px);color:var(--acc);text-align:center;line-height:1;margin:10px 0}
+.hist{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.hist li{background:#fff;border-radius:14px;padding:10px 12px;border-left:5px solid #ecd3cc;font-size:15px}
+.hist li.ok{border-left-color:#1f9d63}.hist li.ko{border-left-color:var(--acc)}
+.hist em{font-style:normal;color:#8a5560;font-size:13px;display:block}
+</style>
+<section id="end" class="card hide">
+  <h2 style="font-size:30px;text-align:center">Votre score de complicité</h2>
+  <div class="big" id="ePct">0%</div>
+  <p class="hint" style="text-align:center" id="eTxt"></p>
+  <ul class="hist" id="eHist"></ul>
+  <button class="btn" id="bAgain">Rejouer</button>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SB_URL="https://sojsduawbyfrisskedjk.supabase.co";
+const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvanNkdWF3Ynlmcmlzc2tlZGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwMTQwMzYsImV4cCI6MjEwNzU5MDAzNn0.ab_BpLOfUfSiYAs4kbDJdRuObUfqNjph93l_Gb4CcHk";
+
+// [niveau, question, réponses]
+const Q=[
+[1,"Ta couleur préférée ?",["Rouge","Bleu","Noir","Rose","Vert","Blanc"]],
+[1,"Ton date de rêve ?",["Dîner aux chandelles","Pique-nique au coucher du soleil","Ciné + street food","Week-end surprise","Série sous la couette"]],
+[1,"Tu es plutôt…",["Lève-tôt","Couche-tard","Les deux","Ni l'un ni l'autre"]],
+[1,"Ton plat préféré ?",["Pizza","Sushi","Poulet braisé","Attiéké poisson","Pâtes","Burger"]],
+[1,"Tu gagnes 10 000 € demain, tu fais quoi ?",["Je voyage","Shopping","J'épargne","J'aide ma famille","J'investis"]],
+[1,"Ta saison préférée ?",["Printemps","Été","Automne","Hiver"]],
+[1,"Ce que tu remarques en premier chez quelqu'un ?",["Le sourire","Les yeux","L'humour","Le style","L'odeur","La voix"]],
+[1,"Ton langage de l'amour ?",["Les mots doux","Les cadeaux","Le temps passé ensemble","Les câlins","Les petites attentions"]],
+[1,"Le pays où tu rêves d'aller ?",["Japon","États-Unis","Brésil","Maldives","Italie","Dubaï"]],
+[1,"La musique pour une soirée ?",["Afro / coupé-décalé","Rap","R&B","Pop","Zouk / kompa"]],
+[1,"Ce soir c'est…",["Film","Série","Sortie","Dodo"]],
+[1,"Ton plus gros défaut ?",["Têtu(e)","Jaloux(se)","Toujours en retard","Impatient(e)","Trop gentil(le)"]],
+[1,"Quand on t'écrit, tu réponds…",["Tout de suite","Quand j'ai le temps","Je laisse en vu","Direct en vocal"]],
+[1,"Ton super-pouvoir rêvé ?",["Voler","Lire dans les pensées","Me téléporter","Être invisible","Arrêter le temps"]],
+[1,"Sucré ou salé ?",["Sucré","Salé","Les deux","Sucré-salé"]],
+[1,"Le réseau où tu passes le plus de temps ?",["TikTok","Instagram","Snapchat","WhatsApp","YouTube"]],
+[2,"C'est quoi ton style de personne ?",["Grand(e) et mince","Sportif/ve","Stylé(e)","Intello","Bad boy / bad girl","Doux/douce"]],
+[2,"Ce qui t'a attiré(e) chez moi en premier ?",["Mon sourire","Mon regard","Mon humour","Mon style","Ma voix","Tout d'un coup"]],
+[2,"Ta première impression de moi ?",["Mignon(ne)","Timide","Sûr(e) de soi","Mystérieux/se","Drôle","Pas remarqué(e) au début"]],
+[2,"Tu es jaloux(se) ?",["Pas du tout","Un peu","Beaucoup","Seulement si on me donne une raison"]],
+[2,"Combien de relations sérieuses avant moi ?",["0","1","2","3","4 ou plus"]],
+[2,"Ton premier bisou, c'était à quel âge ?",["Avant 13 ans","13-15 ans","16-17 ans","18 ans ou plus"]],
+[2,"Le geste qui te fait craquer ?",["Main dans les cheveux","Bisou dans le cou","Main dans la main","Câlin par derrière","Message surprise"]],
+[2,"Tu me présenterais à tes parents ?",["Déjà fait","Bientôt","Pas encore","Jamais haha"]],
+[2,"Tu as déjà stalké mon profil ?",["Jamais","Une fois","Plusieurs fois","Tous les jours"]],
+[2,"Dans un couple, tu es plutôt…",["Collé(e) H24","Câlin mais indépendant(e)","Besoin de beaucoup d'espace"]],
+[2,"Le surnom que tu préfères ?",["Bébé","Mon cœur","Chéri(e)","Mon amour","Mon prénom tout court"]],
+[2,"Après une dispute, qui s'excuse en premier ?",["Moi","Toi","Personne","Ça dépend"]],
+[2,"Tu parles encore à un(e) ex ?",["Oui","Non","Rarement"]],
+[2,"Une journée entière rien que nous deux, on fait quoi ?",["On reste au lit","Balade + resto","Road trip","Parc d'attractions","Cuisine ensemble"]],
+[2,"Tu as déjà pleuré pour quelqu'un ?",["Jamais","Une fois","Plusieurs fois","Je garde ça pour moi"]],
+[3,"C'est quoi ton body count ?",["0","1","2-3","4-6","7 ou plus"]],
+[3,"As-tu déjà envoyé des nudes ?",["Jamais","Une fois","Plusieurs fois","J'ai failli"]],
+[3,"As-tu déjà embrassé quelqu'un du même sexe ?",["Oui","Non","Jamais, mais curieux/se"]],
+[3,"As-tu déjà fait du sexe oral ?",["Jamais","Une fois","Plusieurs fois","Je garde le mystère"]],
+[3,"Ça t'arrive de te faire plaisir seul(e) ?",["Jamais","Rarement","Parfois","Souvent"]],
+[3,"Tu as souvent envie de moi ?",["Tout le temps","Souvent","Parfois","Surtout quand tu es loin"]],
+[3,"La partie de mon corps qui t'attire le plus ?",["Les lèvres","Les yeux","Le cou","Les fesses","Les mains","Le torse / la poitrine"]],
+[3,"La partie de TON corps la plus sensible ?",["Le cou","Les oreilles","Les lèvres","Le dos","Le ventre","Les cuisses"]],
+[3,"Lumière allumée ou éteinte ?",["Allumée","Éteinte","Bougies","Ça dépend"]],
+[3,"Plutôt dominant(e) ou dominé(e) ?",["Dominant(e)","Dominé(e)","Les deux","Je sais pas encore"]],
+[3,"Ton fantasme, c'est plutôt…",["Un lieu insolite","Une tenue","Un jeu de rôle","Un massage qui dérape","Je garde ça pour moi"]],
+[3,"Ce qui t'excite le plus chez quelqu'un ?",["Sa voix","Son regard","Son odeur","Sa confiance","Ses mains"]],
+[3,"As-tu déjà eu un coup d'un soir ?",["Oui","Non","Presque"]],
+[3,"Ton bisou préféré ?",["Doux","Passionné","Dans le cou","Mordillé"]],
+[3,"Le meilleur moment pour un câlin coquin ?",["Le matin","L'après-midi","Le soir","En pleine nuit","N'importe quand"]],
+[3,"L'endroit le plus fou où tu oserais m'embrasser ?",["Dans l'ascenseur","Au cinéma","Sous la pluie","En plein milieu de la rue","Dans une cabine d'essayage"]]
+];
+const GAGES=["Envoie un vocal où tu cites 3 qualités de l'autre.","Envoie ton selfie le plus ridicule.","Fais un compliment sincère en moins de 10 mots.","Chante le refrain d'une chanson d'amour en vocal.","Raconte ce que tu as pensé la première fois que tu as vu l'autre.","Envoie un bisou en vocal.","Écris un mini-poème de 2 lignes pour l'autre.","Envoie une photo de ce que tu vois en ce moment.","Imite la voix de l'autre en vocal.","Avoue un truc que tu n'as jamais osé dire à l'autre."];
+const LVN=["","Découverte","Complice","Osé"];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").trim().toLowerCase();
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let sb=null,ch=null,code="",myId=Math.random().toString(36).slice(2,10);
+let me={},peer=null,otherOpen=false;
+try{$("nm").value=localStorage.getItem("cq_name")||""}catch(e){}
+
+function show(id){for(const s of["home","lobby","game","end"])$(s).classList.toggle("hide",s!==id)}
+function setNet(on){$("net").textContent=on?"Connecté":"Hors ligne";$("net").classList.toggle("on",on)}
+
+function connect(c,role){
+  const name=$("nm").value.trim();
+  if(!name){$("err").textContent="Écris ton prénom d'abord.";return}
+  if(!window.supabase){$("err").textContent="Connexion impossible ici. Le jeu doit être ouvert depuis son lien en ligne (GitHub Pages), pas depuis l'aperçu du fichier.";return}
+  try{localStorage.setItem("cq_name",name)}catch(e){}
+  code=c;me={role,name};
+  sb=sb||window.supabase.createClient(SB_URL,SB_KEY);
+  ch=sb.channel("complices-"+code,{config:{presence:{key:myId}}});
+  ch.on("presence",{event:"sync"},sync);
+  let okc=false;ch.subscribe(st=>{setNet(st==="SUBSCRIBED");if(st==="SUBSCRIBED"){okc=true;push()}});
+  setTimeout(()=>{if(!okc){show("home");$("err").textContent="Impossible de joindre le serveur. Ouvre le jeu depuis son lien en ligne (GitHub Pages), pas depuis l'aperçu du fichier."}},8000);
+  $("lcode").textContent=code;
+  show(role==="host"?"lobby":"game");
+  if(role==="guest")render();
+}
+function push(){if(ch)ch.track(me).catch(()=>{})}
+function patch(p){Object.assign(me,p);hostTick();push();render()}
+
+function sync(){
+  const st=ch.presenceState();peer=null;
+  for(const k in st){if(k===myId)continue;const m=st[k][st[k].length-1];if(m&&m.role!==me.role)peer=m}
+  hostTick();render();
+}
+
+function pickQ(g){
+  let pool=Q.map((q,i)=>i).filter(i=>Q[i][0]===g.lv&&!g.used.includes(i));
+  if(!pool.length){g.used=g.used.filter(i=>Q[i][0]!==g.lv);pool=Q.map((q,i)=>i).filter(i=>Q[i][0]===g.lv)}
+  const i=rnd(pool);g.used.push(i);return{t:Q[i][1],o:Q[i][2],lv:g.lv};
+}
+function hostTick(){
+  if(me.role!=="host"||!peer)return;
+  let g=me.g?JSON.parse(JSON.stringify(me.g)):null,ch2=false;
+  if(!g){g={n:1,lv:1,ans:"g",used:[],hist:[],jh:3,jg:3,uc:[],phase:"play"};g.q=pickQ(g);ch2=true}
+  const hp=me.pick,gp=peer.pick,done=g.hist.some(h=>h.n===g.n);
+  if(!done&&hp&&gp&&hp.n===g.n&&gp.n===g.n){
+    const a=g.ans==="h"?hp.v:gp.v,gs=g.ans==="h"?gp.v:hp.v,pass=a==="__pass";
+    if(pass){g.ans==="h"?g.jh--:g.jg--;g.gage=rnd(GAGES)}
+    g.hist.push({n:g.n,t:g.q.t,a,gs,ok:!pass&&norm(a)===norm(gs),w:g.ans});
+    if(g.hist.length>30)g.hist.shift();
+    ch2=true;
+  }
+  const rev=g.hist.some(h=>h.n===g.n);
+  if(g.lv<3&&(me.up||0)>g.lv&&(peer.up||0)>g.lv){g.lv++;ch2=true}
+  if(rev&&g.phase==="play"&&((me.next||0)>=g.n||(peer.next||0)>=g.n)){
+    g.n++;g.ans=g.ans==="h"?"g":"h";g.gage=null;
+    const cs=[["h",me.custom],["g",peer.custom]].find(([w,c])=>c&&c.id&&!g.uc.includes(c.id));
+    if(cs){g.uc.push(cs[1].id);g.ans=cs[0]==="h"?"g":"h";g.q={t:String(cs[1].t).slice(0,120),o:(cs[1].o||[]).slice(0,4).map(x=>String(x).slice(0,40)),lv:g.lv,by:cs[0]}}
+    else g.q=pickQ(g);
+    ch2=true;
+  }
+  if(g.phase==="play"&&(me.end||peer.end)){g.phase="end";ch2=true}
+  if(ch2){me.g=g;push()}
+}
+
+function render(){
+  const g=me.role==="host"?me.g:peer&&peer.g;
+  if(me.role==="host"&&!peer&&!g){show("lobby");$("lwait").innerHTML='En attente de l\'autre joueur<span class="dots"></span>';return}
+  if(!g){show("game");$("qwho").textContent="";$("qt").textContent="Connexion à la partie "+code;$("qhint").textContent=peer?"Ça arrive…":"En attente de la personne qui a créé la partie.";$("qbody").innerHTML="";$("tools").classList.add("hide");return}
+  if(g.phase==="end")return renderEnd(g);
+  show("game");$("tools").classList.remove("hide");
+  const host=me.role==="host",iAns=(g.ans==="h")===host;
+  const myName=me.name,peerName=peer?peer.name:"l'autre";
+  const ansName=iAns?myName:peerName;
+  document.querySelectorAll(".lv span").forEach((s,i)=>s.classList.toggle("on",i+1===g.lv));
+  $("sN").textContent=g.n;
+  const sc=g.hist.filter(h=>h.a!=="__pass");
+  $("sP").textContent=sc.length?Math.round(100*sc.filter(h=>h.ok).length/sc.length)+"%":"–";
+  $("sJ").textContent=host?g.jh:g.jg;
+  $("qwho").textContent=(g.q.by?"Question perso · ":"")+(iAns?"À toi de répondre":"Devine la réponse de "+ansName);
+  $("qt").textContent=g.q.t;
+  const h=g.hist.find(x=>x.n===g.n),picked=me.pick&&me.pick.n===g.n;
+  const body=$("qbody");let html="";
+  if(h){
+    $("qhint").textContent="";
+    const pass=h.a==="__pass",gn=iAns?peerName:myName;
+    html=pass?`<div class="verdict ko">${esc(ansName)} passe son tour</div><div class="gage"><b>Gage pour ${esc(ansName)} :</b><br>${esc(g.gage||"")}</div>`:
+      `<div class="reveal"><div class="rv"><small>${esc(ansName)} a répondu</small><strong>${esc(h.a)}</strong></div><div class="rv"><small>${esc(gn)} avait deviné</small><strong>${esc(h.gs)}</strong></div></div><div class="verdict ${h.ok?"ok":"ko"}">${h.ok?"Bien vu ! +1":"Raté !"}</div>`;
+  }else if(picked){
+    $("qhint").textContent="";
+    html=`<div class="wait">Réponse enregistrée. ${esc(peer?peer.name:"L'autre")} réfléchit<span class="dots"></span></div>`;
+  }else{
+    $("qhint").textContent=iAns?"Réponds sincèrement : la réponse reste cachée jusqu'à ce que "+peerName+" ait deviné.":"Choisis ce que tu penses qu'il ou elle va répondre.";
+    const jk=host?g.jh:g.jg;
+    html=`<div class="opts">${g.q.o.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}<button class="opt other" data-o="1">Autre…</button></div>
+      <div id="otherBox" class="hide"><input type="text" id="otherIn" maxlength="60" placeholder="Écris ta réponse" style="margin-top:12px"><button class="btn" id="otherOk">Valider</button></div>
+      ${iAns?`<button class="joker" id="bJoker" ${jk>0?"":"disabled"}>Utiliser un joker (${jk} restant${jk>1?"s":""}) : je passe, mais j'ai un gage</button>`:""}`;
+  }
+  if(body.dataset.k!==html){body.innerHTML=html;body.dataset.k=html;if(otherOpen&&$("otherBox"))$("otherBox").classList.remove("hide")}
+  $("bNext").classList.toggle("hide",!h);
+  $("bNext").disabled=(me.next||0)>=g.n;
+  $("bNext").textContent=(me.next||0)>=g.n?"Ça arrive…":"Question suivante";
+  const want=(me.up||0)>g.lv,pw=peer&&(peer.up||0)>g.lv;
+  $("bUp").classList.toggle("hide",g.lv>=3);
+  $("bUp").textContent=want?"Annuler ma demande":"On passe au niveau "+LVN[g.lv+1]+" ?";
+  $("vote").textContent=g.lv>=3?"Niveau max atteint":(want&&pw?"Vous êtes partants tous les deux : ça commence !":want?"En attente que "+peerName+" accepte aussi.":pw?peerName+" veut monter d'un niveau. À toi de voir.":"Il faut l'accord des deux pour monter.");
+}
+
+function renderEnd(g){
+  show("end");
+  const sc=g.hist.filter(h=>h.a!=="__pass"),ok=sc.filter(h=>h.ok).length;
+  const p=sc.length?Math.round(100*ok/sc.length):0;
+  $("ePct").textContent=p+"%";
+  $("eTxt").textContent=ok+" bonne(s) réponse(s) sur "+sc.length+". "+(p>=75?"Vous vous connaissez par cœur.":p>=50?"Belle complicité, il reste des surprises.":p>=25?"Encore plein de choses à découvrir.":"Tout reste à découvrir, et c'est le plus fun.");
+  const host=me.role==="host",nm=w=>(w==="h")===host?me.name:(peer?peer.name:"l'autre");
+  $("eHist").innerHTML=g.hist.map(h=>h.a==="__pass"?`<li><em>${esc(h.t)}</em>${esc(nm(h.w))} a passé</li>`:
+    `<li class="${h.ok?"ok":"ko"}"><em>${esc(h.t)}</em>${esc(nm(h.w))} : <b>${esc(h.a)}</b>${h.ok?"":" (deviné : "+esc(h.gs)+")"}</li>`).join("");
+}
+
+function answer(v){otherOpen=false;patch({pick:{n:curN(),v}})}
+function curN(){const g=me.role==="host"?me.g:peer&&peer.g;return g?g.n:0}
+
+$("bCreate").onclick=()=>{const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];connect(c,"host")};
+$("bJoin").onclick=()=>{const c=$("cd").value.trim().toUpperCase();if(!c){$("err").textContent="« Rejoindre » sert à entrer le code reçu. Pour lancer une partie, clique sur « Créer une partie ».";return}if(!/^[A-Z0-9]{4}$/.test(c)){$("err").textContent="Le code fait 4 caractères.";return}connect(c,"guest")};
+$("bCopy").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>{$("bCopy").textContent="Copié !"},()=>{})};
+$("qbody").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const g=me.role==="host"?me.g:peer&&peer.g;if(!g)return;
+  if(b.dataset.i!=null)answer(g.q.o[+b.dataset.i]);
+  else if(b.dataset.o){otherOpen=true;$("otherBox").classList.remove("hide");$("otherIn").focus()}
+  else if(b.id==="otherOk"){const t=$("otherIn").value.trim();if(t)answer("Autre : "+t)}
+  else if(b.id==="bJoker")answer("__pass");
+});
+$("bNext").onclick=()=>patch({next:curN()});
+$("bUp").onclick=()=>{const g=me.role==="host"?me.g:peer&&peer.g;if(!g)return;patch({up:(me.up||0)>g.lv?g.lv:g.lv+1})};
+$("bEnd").onclick=()=>{$("bEnd").textContent==="Sûr ?"?patch({end:true}):($("bEnd").textContent="Sûr ?",setTimeout(()=>$("bEnd").textContent="Terminer",3000))};
+$("bOwn").onclick=()=>{$("oerr").textContent="";$("own").classList.remove("hide")};
+$("oCancel").onclick=()=>$("own").classList.add("hide");
+$("oSend").onclick=()=>{
+  const t=$("oq").value.trim(),o=[...document.querySelectorAll(".oo")].map(i=>i.value.trim()).filter(Boolean);
+  if(!t||o.length<2){$("oerr").textContent="Il faut une question et au moins 2 réponses.";return}
+  patch({custom:{id:Date.now()%1e9,t,o}});
+  $("oq").value="";document.querySelectorAll(".oo").forEach(i=>i.value="");
+  $("own").classList.add("hide");
+};
+$("bAgain").onclick=()=>{if(ch)ch.unsubscribe();ch=null;me={};peer=null;show("home")};
+}
+</script>
+</body>
+</html>
